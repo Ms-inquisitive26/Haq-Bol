@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Haq Bol: speak, and hear what you are owed</title>
+<style>
+:root{--bg:#f1faf4;--ink:#1b3a2f;--mut:#4f6b5f;--card:#fff;--acc:#087f5b;--bi:#fff;--y:#ffc61a;--line:#cfe8d8;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#10241c;--ink:#eaf7ef;--mut:#a5c4b4;--card:#17332a;--acc:#5fe0b0;--bi:#0b1f17;--line:#25473a;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Noto Sans Telugu","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:560px;margin:0 auto;padding:18px 18px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:800;font-size:28px;letter-spacing:-.5px;margin:0}
+.brand span{color:var(--acc)}
+.tag{color:var(--mut);font-size:15px;margin:2px 0 14px}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.lead{font-size:22px;line-height:1.45;margin:16px 0}
+.big{width:100%;padding:18px;border-radius:14px;background:var(--acc);color:var(--bi);font-weight:700;font-size:20px;margin:6px 0;text-align:left}
+.big.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.ghost{background:transparent;color:var(--acc);padding:12px 14px;border-radius:12px;font-weight:600;border:1.5px solid var(--line);text-decoration:none;font-size:16px;display:inline-block}
+.col{display:flex;flex-direction:column}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.row .big{flex:1;text-align:center}
+.mic{display:block;margin:26px auto 10px;width:150px;height:150px;border-radius:50%;background:var(--y);color:#1b3a2f;box-shadow:0 0 0 10px rgba(255,198,26,.22)}
+.mic svg{width:64px;height:64px}
+.mic.on{animation:p 1.1s infinite}
+@keyframes p{0%{box-shadow:0 0 0 10px rgba(255,198,26,.5)}100%{box-shadow:0 0 0 44px rgba(255,198,26,0)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.cap{text-align:center;font-weight:700;margin:0 0 14px}
+.al{padding:12px 14px;border-left:5px solid var(--y);background:var(--card);border-radius:8px;margin:12px 0;font-size:16px}
+.al.bad{border-color:var(--bad);color:var(--bad);font-weight:700}
+.said{color:var(--mut);font-style:italic;font-size:16px;text-align:center}
+.trust{color:var(--mut);font-size:14px;margin-top:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border-radius:99px;background:var(--card);border:1.5px solid var(--line);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:10px;padding:14px 16px;margin:14px 0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.top h3{margin:0;font-size:21px;line-height:1.3}
+.spk{flex:none;width:46px;height:46px;border-radius:50%;background:var(--y);color:#1b3a2f;font-size:20px}
+.card p{margin:6px 0}
+.meta{font-size:15px;color:var(--mut)}
+.meta b{color:var(--ink)}
+footer{color:var(--mut);font-size:13px;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+<header><h1 class="brand">Haq <span>Bol</span></h1><button class="ghost" id="lg" data-a="chlang" hidden>A / అ / अ</button></header>
+<p class="tag" id="tag">Speak. Hear what you are owed.</p>
+<div id="app"></div>
+<footer>Prototype. Scheme data is illustrative and varies by state. Nothing you say is stored or sent anywhere except your browser’s own speech service.</footer>
+</main>
+<script>
+const LG=[{n:"English",sr:"en-IN"},{n:"हिन्दी",sr:"hi-IN"},{n:"తెలుగు",sr:"te-IN"}];
+const F=["age","gender","marital","job","land","ration"];
+const T={
+hello:["Namaste. Tell me about yourself and I will tell you what help you may get.","नमस्ते। अपने बारे में बताइए, मैं बताऊँगा कि आपको कौन सी मदद मिल सकती है।","నమస్తే. మీ గురించి చెప్పండి, మీకు ఏ సహాయం అందవచ్చో నేను చెబుతాను."],
+tap:["Tap and speak","दबाकर बोलिए","నొక్కి మాట్లాడండి"],
+listen:["Listening…","सुन रहा हूँ…","వింటున్నాను…"],
+nohear:["I could not hear you clearly. Please try again closer to the phone.","साफ़ सुनाई नहीं दिया। फ़ोन के पास आकर फिर बोलिए।","స్పష్టంగా వినబడలేదు. ఫోన్ దగ్గరగా మళ్లీ మాట్లాడండి."],
+tapmode:["Let us answer by tapping.","चलिए, बटन दबाकर बताइए।","బటన్లు నొక్కి చెబుదాం."],
+nosr:["Voice input is not supported in this browser. Use Chrome, or answer by tapping.","इस ब्राउज़र में आवाज़ से इनपुट नहीं चलता। Chrome में खोलें, या बटन दबाइए।","ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ పనిచేయదు. Chrome వాడండి, లేదా బటన్లు నొక్కండి."],
+said:["I understood:","मैंने समझा:","నాకు అర్థమైంది:"],
+ok:["Is this correct?","क्या यह सही है?","ఇది సరైనదేనా?"],
+yes:["Yes","हाँ","అవును"],no:["No","नहीं","కాదు"],
+yrs:["years","साल","సంవత్సరాలు"],
+trust:["We never ask for Aadhaar numbers, OTPs or bank details. Nothing is stored.","हम आधार नंबर, OTP या बैंक की जानकारी कभी नहीं माँगते। कुछ भी सेव नहीं होता।","మేము ఆధార్ నంబర్, OTP, బ్యాంకు వివరాలు ఎప్పుడూ అడగము. ఏదీ సేవ్ కాదు."],
+sample:["Try a sample","नमूना आज़माएँ","నమూనా ప్రయత్నించండి"],
+tapq:["Answer by tapping","बटन दबाकर बताइए","నొక్కి చెప్పండి"],
+heard:["You said","आपने कहा","మీరు చెప్పింది"],
+intro:["You may qualify for these schemes.","आप इन योजनाओं के पात्र हो सकते हैं।","మీరు ఈ పథకాలకు అర్హులు కావచ్చు."],
+more:["Documents and where to apply are on each card. Tap the speaker to hear them.","कागज़ात और आवेदन की जगह हर कार्ड पर है। सुनने के लिए स्पीकर दबाइए।","పత్రాలు, దరఖాస్తు చేసే చోటు ప్రతి కార్డులో ఉన్నాయి. వినడానికి స్పీకర్ నొక్కండి."],
+none:["I could not find a match. Please visit your nearest Common Service Centre.","कोई योजना नहीं मिली। कृपया नज़दीकी जन सेवा केंद्र (CSC) जाएँ।","సరిపోయే పథకం కనబడలేదు. దగ్గరలోని CSC కి వెళ్లండి."],
+disc:["This is guidance only. Please confirm at the office.","यह केवल जानकारी है। कृपया दफ़्तर में पक्का करें।","ఇది మార్గదర్శనం మాత్రమే. కార్యాలయంలో నిర్ధారించుకోండి."],
+likely:["You likely qualify.","आप शायद पात्र हैं।","మీరు అర్హులు కావచ్చు."],
+carry:["Carry","साथ ले जाएँ","తీసుకెళ్లండి"],
+where:["Apply at","आवेदन कहाँ करें","ఎక్కడ దరఖాస్తు"],
+why:["Because","क्योंकि","ఎందుకంటే"],
+share:["Send to family","परिवार को भेजें","కుటుంబానికి పంపండి"],
+again:["Start over","फिर से शुरू करें","మళ్లీ మొదలుపెట్టండి"],
+emerg:["If this is an emergency, call 108 now.","आपात स्थिति हो तो अभी 108 पर कॉल करें।","అత్యవసరమైతే వెంటనే 108కు కాల్ చేయండి."],
+oos:["Haq Bol only guides on welfare schemes. For other help, visit your nearest Common Service Centre.","हक़ बोल केवल सरकारी योजनाओं में मदद करता है। दूसरी मदद के लिए नज़दीकी CSC जाएँ।","హక్ బోల్ ప్రభుత్వ పథకాల గురించి మాత్రమే చెబుతుంది. ఇతర సహాయానికి దగ్గరలోని CSC కి వెళ్లండి."],
+novoice:["Voice replies are not available in this language on this phone. Text is shown instead.","इस फ़ोन में इस भाषा में आवाज़ वाला जवाब उपलब्ध नहीं है। जवाब लिखा हुआ दिखेगा।","ఈ ఫోన్‌లో ఈ భాషలో వాయిస్ సమాధానం లేదు. టెక్స్ట్ చూపిస్తాము."],
+tagl:["Speak. Hear what you are owed.","बोलिए। जानिए आपका हक़।","మాట్లాడండి. మీ హక్కు తెలుసుకోండి."]
+};
+const Q={
+age:{q:["How old are you?","आपकी उम्र कितनी है?","మీ వయస్సు ఎంత?"],o:[[30,"18–39"],[50,"40–59"],[65,"60–69"],[75,"70+"]]},
+gender:{q:["Are you a woman or a man?","आप महिला हैं या पुरुष?","మీరు స్త్రీనా, పురుషుడా?"],o:[["f",["Woman","महिला","స్త్రీ"]],["m",["Man","पुरुष","పురుషుడు"]]]},
+marital:{q:["What is your family situation?","आपकी पारिवारिक स्थिति क्या है?","మీ కుటుంబ పరిస్థితి ఏమిటి?"],o:[["widow",["Husband passed away","पति का निधन हो गया","భర్త చనిపోయారు"]],["married",["Married","विवाहित","వివాహితులు"]],["single",["Single","अविवाहित","అవివాహితులు"]]]},
+job:{q:["What work do you do?","आप क्या काम करते हैं?","మీరు ఏ పని చేస్తారు?"],o:[["farmer",["Farmer","किसान","రైతు"]],["labour",["Daily-wage worker","दिहाड़ी मज़दूर","రోజు కూలీ"]],["other",["Other","अन्य","ఇతర"]]]},
+land:{q:["Do you own farm land?","क्या आपके पास ज़मीन है?","మీకు భూమి ఉందా?"],o:[["yes",["Yes, I own land","हाँ, ज़मीन है","అవును, భూమి ఉంది"]],["no",["No land","ज़मीन नहीं है","భూమి లేదు"]]]},
+ration:{q:["Do you have a ration card?","क्या आपके पास राशन कार्ड है?","మీకు రేషన్ కార్డు ఉందా?"],o:[["yes",["Yes","हाँ","అవును"]],["no",["No","नहीं","లేదు"]]]}
+};
+const D={aad:["Aadhaar card","आधार कार्ड","ఆధార్ కార్డు"],bank:["Bank passbook","बैंक पासबुक","బ్యాంకు పాస్‌బుక్"],age:["Age proof","उम्र का प्रमाण","వయస్సు రుజువు"],photo:["Photo","फ़ोटो","ఫోటో"],death:["Husband’s death certificate","पति का मृत्यु प्रमाणपत्र","భర్త మరణ ధ్రువపత్రం"],land:["Land papers","ज़मीन के कागज़","భూమి పత్రాలు"],ration:["Ration card","राशन कार्ड","రేషన్ కార్డు"],income:["Income certificate","आय प्रमाणपत्र","ఆదాయ ధ్రువపత్రం"],mob:["Mobile linked to Aadhaar","आधार से जुड़ा मोबाइल","ఆధార్‌కు లింకైన మొబైల్"]};
+const W={csc:["Common Service Centre or Mee Seva","जन सेवा केंद्र (CSC)","కామన్ సర్వీస్ సెంటర్ / మీ సేవ"],gp:["Gram panchayat or mandal office","ग्राम पंचायत या मंडल कार्यालय","గ్రామ పంచాయతీ / మండల కార్యాలయం"],hosp:["Ayushman Mitra at a government hospital, or CSC","सरकारी अस्पताल में आयुष्मान मित्र, या CSC","ప్రభుత్వ ఆసుపత్రిలో ఆయుష్మాన్ మిత్ర, లేదా CSC"]};
+const SC={
+pen:{n:["Old-age pension","वृद्धावस्था पेंशन","వృద్ధాప్య పింఛను"],b:["A monthly pension paid into your bank account. The amount depends on your state.","हर महीने बैंक खाते में पेंशन। राशि राज्य के अनुसार अलग होती है।","ప్రతి నెలా బ్యాంకు ఖాతాలో పింఛను. మొత్తం రాష్ట్రాన్ని బట్టి మారుతుంది."],d:["aad","bank","age","photo"],w:"gp"},
+wid:{n:["Widow pension","विधवा पेंशन","వితంతు పింఛను"],b:["A monthly widow pension paid into your bank account.","हर महीने बैंक खाते में विधवा पेंशन।","ప్రతి నెలా బ్యాంకు ఖాతాలో వితంతు పింఛను."],d:["aad","bank","death","photo"],w:"gp"},
+jay:{n:"Ayushman Bharat (PM-JAY)",b:["Free hospital treatment up to ₹5 lakh per family per year.","परिवार को हर साल ₹5 लाख तक मुफ़्त अस्पताल इलाज।","కుటుంబానికి ఏటా ₹5 లక్షల వరకు ఉచిత ఆసుపత్రి చికిత్స."],d:["aad","ration","mob"],w:"hosp"},
+ration:{n:["Ration card","राशन कार्ड","రేషన్ కార్డు"],b:["Subsidised rice and grains every month at the ration shop.","राशन दुकान से हर महीने सस्ता अनाज।","రేషన్ దుకాణంలో ప్రతి నెలా తక్కువ ధరకు బియ్యం, ధాన్యాలు."],d:["aad","income","photo"],w:"csc"},
+eshram:{n:["e-Shram card","ई-श्रम कार्ड","ఇ-శ్రమ్ కార్డు"],b:["An e-Shram card with ₹2 lakh accident insurance for unorganised workers.","असंगठित मज़दूरों के लिए ई-श्रम कार्ड और ₹2 लाख का दुर्घटना बीमा।","అసంఘటిత కార్మికులకు ఇ-శ్రమ్ కార్డు, ₹2 లక్షల ప్రమాద బీమా."],d:["aad","bank","mob"],w:"csc"},
+kisan:{n:"PM-KISAN",b:["₹6,000 a year in three instalments, straight to your bank account.","साल में ₹6,000, तीन किस्तों में सीधे बैंक खाते में।","ఏడాదికి ₹6,000, మూడు విడతల్లో నేరుగా బ్యాంకు ఖాతాకు."],d:["aad","bank","land"],w:"csc"},
+nrega:{n:["Job card (MGNREGS)","जॉब कार्ड (मनरेगा)","జాబ్ కార్డు (ఉపాధి హామీ)"],b:["Up to 100 days of paid work a year near your village.","गाँव के पास साल में 100 दिन तक काम और मज़दूरी।","మీ గ్రామం దగ్గర ఏటా 100 రోజుల వరకు పని, కూలీ."],d:["aad","bank","photo"],w:"gp"},
+ujj:{n:["PM Ujjwala gas connection","उज्ज्वला गैस कनेक्शन","ఉజ్వల గ్యాస్ కనెక్షన్"],b:["A free LPG gas connection for low-income women.","कम आय वाली महिलाओं को मुफ़्त गैस कनेक्शन।","తక్కువ ఆదాయ మహిళలకు ఉచిత గ్యాస్ కనెక్షన్."],d:["aad","ration","bank"],w:"csc"}
+};
+const SAMPLE=["I am 58, my husband passed away, and I have no land.","मेरी उम्र 58 साल है, मेरे पति का निधन हो गया, मेरे पास ज़मीन नहीं है।","నాకు 58 ఏళ్లు, నా భర్త చనిపోయారు, నాకు భూమి లేదు."];
+const EMERG=/emergency|ambulance|heart attack|accident|आपातकाल|एम्बुलेंस|दिल का दौरा|ఎమర్జెన్సీ|అంబులెన్స్|ప్రమాదం/;
+const OOS=/loan|court|police|complaint|लोन|कोर्ट|पुलिस|शिकायत|అప్పు|కోర్టు|పోలీసు|ఫిర్యాదు/;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>';
+const fresh=()=>({s:"lang",li:2,p:{},q:[],fails:0,heard:"",busy:false,alert:"",emerg:false,m:[]});
+let st=fresh();
+const $=document.getElementById("app");
+const t=k=>T[k][st.li];
+const L=o=>Array.isArray(o)?o[st.li]:o;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ol=(f,v)=>{const x=Q[f].o.find(a=>String(a[0])===String(v));return x?L(x[1]):v};
+
+function parse(raw){
+  const s=raw.toLowerCase().replace(/[\u0c66-\u0c6f\u0966-\u096f]/g,c=>{let i="౦౧౨౩౪౫౬౭౮౯".indexOf(c);return i<0?"०१२३४५६७८९".indexOf(c):i});
+  const p={};
+  const a=s.match(/(?:^|\D)(1[5-9]|[2-9]\d|1[01]\d)(?!\d)/);if(a)p.age=+a[1];
+  const widow=/widow|husband (died|passed|expired|is no more|death)|vidhava|विधवा|पति.{0,12}(निधन|मृत्यु|गुज|मर)|వితంతు|భర్త.{0,12}(చనిపో|మరణ)/.test(s);
+  if(widow){p.marital="widow";p.gender="f"}
+  else{
+    if(/\b(woman|female|lady)\b|महिला|औरत|స్త్రీ|మహిళ/.test(s))p.gender="f";
+    else if(/\b(man|male)\b|पुरुष|आदमी|పురుషుడు|మగ/.test(s))p.gender="m";
+    if(/unmarried|single|अविवाहित|అవివాహిత/.test(s))p.marital="single";
+    else if(/married|विवाहित|शादीशुदा|వివాహిత/.test(s))p.marital="married";
+  }
+  if(/farmer|farming|kisan|किसान|खेती|రైతు|వ్యవసాయ/.test(s))p.job="farmer";
+  else if(/labou?r|daily wage|coolie|मज.{0,2}दूर|दिहाड़ी|కూలీ|కూలి/.test(s))p.job="labour";
+  if(/no land|landless|without land|(don.t|do not) have (any )?land|मीन\s*नहीं|భూమి\s*లేద|భూమి లేని/.test(s))p.land="no";
+  else if(/\bland\b|मीन|खेत|భూమి|పొలం/.test(s))p.land="yes";
+  if(/no ration|ration card (is )?(not|no)|राशन कार्ड नहीं|రేషన్ కార్డు లేదు/.test(s))p.ration="no";
+  else if(/ration|राशन|రేషన్/.test(s))p.ration="yes";
+  return p;
+}
+
+let sid=0,aud=null;
+function stopSpeech(){sid++;if("speechSynthesis" in window)speechSynthesis.cancel();if(aud){aud.pause();aud=null}}
+function chunks(txt){const o=[];let c="";txt.split(/(?<=[.।!?])\s+/).forEach(x=>{if(c&&(c+" "+x).length>170){o.push(c);c=x}else c=c?c+" "+x:x});if(c)o.push(c);return o}
+function say(txt,done){
+  stopSpeech();
+  const id=sid,c=LG[st.li].sr,lc=c.slice(0,2),parts=chunks(txt),syn="speechSynthesis" in window;
+  const v=syn?speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().replace("_","-").startsWith(lc)):null;
+  const native=syn&&(!!v||lc==="en");
+  const play=i=>{
+    if(id!==sid)return;
+    if(i>=parts.length){done&&done();return}
+    const go=()=>play(i+1);
+    if(native){const u=new SpeechSynthesisUtterance(parts[i]);u.lang=c;u.rate=.85;if(v)u.voice=v;u.onend=go;u.onerror=go;speechSynthesis.speak(u)}
+    else{aud=new Audio("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+lc+"&q="+encodeURIComponent(parts[i]));aud.onended=go;aud.onerror=go;aud.play().catch(go)}
+  };
+  play(0);
+}
+function listen(ok,bad){
+  const r=new SR();r.lang=LG[st.li].sr;r.interimResults=false;
+  let done=false;
+  const fin=f=>{if(done)return;done=true;clearTimeout(tm);f()};
+  const tm=setTimeout(()=>{try{r.abort()}catch(_){}fin(bad)},9000);
+  r.onresult=e=>fin(()=>ok(e.results[0][0].transcript));
+  r.onerror=()=>fin(bad);
+  r.onend=()=>fin(bad);
+  try{r.start()}catch(_){fin(bad)}
+}
+
+function facts(){
+  const p=st.p,o=[];
+  if(p.age!=null)o.push(p.agel||p.age+" "+t("yrs"));
+  F.slice(1).forEach(f=>{if(p[f]!=null)o.push(ol(f,p[f]))});
+  return o;
+}
+function missing(){const p=st.p;return F.filter(f=>p[f]==null&&!(f==="marital"&&p.gender==="m")).slice(0,3)}
+function next(){
+  while(st.q.length&&(st.p[st.q[0]]!=null||(st.q[0]==="marital"&&st.p.gender==="m")))st.q.shift();
+  if(st.q.length){st.s="ask";render();say(L(Q[st.q[0]].q))}
+  else{st.s="confirm";st.alert="";render();say(t("said")+" "+facts().join(", ")+". "+t("ok"))}
+}
+function fail(){
+  st.busy=false;st.fails++;
+  if(st.fails>=2){st.alert=t("tapmode");st.p={};st.q=F.slice();next()}
+  else{st.alert=t("nohear");render();say(t("nohear"))}
+}
+function heard(txt){
+  st.busy=false;st.heard=txt;
+  if(EMERG.test(txt.toLowerCase()))st.emerg=true;
+  const f=parse(txt);
+  if(!Object.keys(f).length){
+    if(OOS.test(txt.toLowerCase())){st.alert=t("oos");render();say(t("oos"))}
+    else fail();
+    return;
+  }
+  st.fails=0;st.alert="";
+  Object.assign(st.p,f);if(f.age!=null)delete st.p.agel;
+  st.q=missing();next();
+}
+function mic(){
+  if(st.busy)return;
+  if(!SR){st.alert=t("nosr");st.p={};st.q=F.slice();next();return}
+  stopSpeech();
+  st.busy=true;st.alert="";render();
+  listen(heard,fail);
+}
+
+function match(){
+  const p=st.p,r=[],job=p.job,wk=job==="farmer"||job==="labour",low=wk||p.land==="no"||p.marital==="widow";
+  const add=(id,pri,why)=>r.push({id,pri,why});
+  if(p.age>=60)add("pen",3,["age"]);
+  if(p.gender==="f"&&p.marital==="widow")add("wid",3,["gender","marital"]);
+  if(p.age>=70)add("jay",2,["age"]);
+  else if(low)add("jay",2,[wk?"job":p.land==="no"?"land":"marital"]);
+  if(p.ration==="no")add("ration",2,["ration"]);
+  if(job==="labour"&&!(p.age>=60))add("eshram",2,["job"]);
+  if(job==="farmer"&&p.land==="yes")add("kisan",2,["job","land"]);
+  if(wk)add("nrega",1,["job"]);
+  if(p.gender==="f"&&low)add("ujj",1,[wk?"job":p.marital==="widow"?"marital":"land"]);
+  return r.sort((a,b)=>b.pri-a.pri).slice(0,5);
+}
+const why=x=>x.why.map(f=>f==="age"&&st.p.agel?st.p.agel:f==="age"?st.p.age+" "+t("yrs"):ol(f,st.p[f]));
+const docs=s=>s.d.map(k=>L(D[k]));
+function cardText(x){const s=SC[x.id];return L(s.n)+". "+t("likely")+" "+L(s.b)+" "+t("carry")+": "+docs(s).join(", ")+". "+t("where")+": "+L(W[s.w])+". "+t("disc")}
+function summary(){
+  if(!st.m.length)return t("none")+" "+t("disc");
+  return t("intro")+" "+st.m.slice(0,3).map(x=>L(SC[x.id].n)+". "+L(SC[x.id].b)).join(" ")+" "+t("more")+" "+t("disc");
+}
+function shareUrl(){
+  const l=st.m.map(x=>{const s=SC[x.id];return "• "+L(s.n)+": "+L(s.b)+" ("+docs(s).join(", ")+")"});
+  return "https://wa.me/?text="+encodeURIComponent("Haq Bol\n"+t("intro")+"\n"+l.join("\n")+"\n"+t("disc"));
+}
+const al=()=>st.alert?'<div class="al">'+esc(st.alert)+"</div>":"";
+const card=(x,i)=>{const s=SC[x.id];return '<article class="card"><div class="top"><h3>'+L(s.n)+'</h3><button class="spk" data-a="card" data-i="'+i+'" aria-label="'+t("tap")+'">🔊</button></div><p>'+L(s.b)+'</p><p class="meta"><b>'+t("why")+':</b> '+why(x).map(esc).join(", ")+'</p><p class="meta"><b>'+t("carry")+':</b> '+docs(s).join(" · ")+'</p><p class="meta"><b>'+t("where")+':</b> '+L(W[s.w])+"</p></article>"};
+
+function render(){
+  const e=st.emerg?'<div class="al bad">'+t("emerg")+"</div>":"";
+  document.getElementById("lg").hidden=st.s==="lang";
+  document.getElementById("tag").textContent=st.s==="lang"?T.tagl[2]+" · "+T.tagl[1]:t("tagl");
+  let h="";
+  if(st.s==="lang"){
+    h='<p class="lead">Choose your language<br>अपनी भाषा चुनिए<br>మీ భాష ఎంచుకోండి</p><div class="col">'+[2,1,0].map(i=>'<button class="big" data-a="lang" data-v="'+i+'">'+LG[i].n+"</button>").join("")+"</div>";
+  }else if(st.s==="home"){
+    h=e+'<p class="lead">'+t("hello")+"</p>"+al()+'<button class="mic'+(st.busy?" on":"")+'" data-a="mic" aria-label="'+t("tap")+'">'+MIC+'</button><p class="cap">'+(st.busy?t("listen"):t("tap"))+"</p>"+(st.heard?'<p class="said">'+t("heard")+": “"+esc(st.heard)+"”</p>":"")+'<div class="row"><button class="ghost" data-a="sample">'+t("sample")+'</button><button class="ghost" data-a="tap">'+t("tapq")+'</button></div><p class="trust">🔒 '+t("trust")+"</p>";
+  }else if(st.s==="ask"){
+    const q=Q[st.q[0]];
+    h=e+al()+'<p class="lead">'+L(q.q)+'</p><div class="col">'+q.o.map(o=>'<button class="big" data-a="ans" data-v="'+o[0]+'">'+L(o[1])+"</button>").join("")+'</div><button class="ghost" data-a="say">🔊</button>';
+  }else if(st.s==="confirm"){
+    h=e+'<p class="lead">'+t("said")+'</p><div class="chips">'+facts().map(x=>'<span class="chip">'+esc(x)+"</span>").join("")+'</div><p class="lead">'+t("ok")+'</p><div class="row"><button class="big" data-a="yes">'+t("yes")+'</button><button class="big sec" data-a="no">'+t("no")+"</button></div>";
+  }else{
+    h=e+(st.m.length?'<p class="lead">'+t("intro")+"</p>"+st.m.map(card).join(""):'<p class="lead">'+t("none")+"</p>")+'<p class="meta">'+t("disc")+'</p><div class="row">'+(st.m.length?'<a class="ghost" href="'+shareUrl()+'" target="_blank" rel="noopener">'+t("share")+"</a>":"")+'<button class="ghost" data-a="again">'+t("again")+"</button></div>";
+  }
+  $.innerHTML=h;
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const a=b.dataset.a,v=b.dataset.v;
+  if(a==="lang"){st.li=+v;st.s="home";st.alert="";render();say(t("hello"))}
+  else if(a==="chlang"){stopSpeech();st=fresh();render()}
+  else if(a==="mic")mic();
+  else if(a==="sample"){stopSpeech();heard(SAMPLE[st.li])}
+  else if(a==="tap"){st.fails=0;st.p={};st.q=F.slice();st.alert="";next()}
+  else if(a==="ans"){const f=st.q[0];st.p[f]=f==="age"?+v:v;if(f==="age")st.p.agel=ol("age",v);st.alert="";st.q.shift();next()}
+  else if(a==="say")say(L(Q[st.q[0]].q));
+  else if(a==="yes"){st.m=match();st.s="result";render();say(summary())}
+  else if(a==="no"){st.p={};st.heard="";st.q=F.slice();next()}
+  else if(a==="card")say(cardText(st.m[+b.dataset.i]));
+  else if(a==="again"){stopSpeech();const li=st.li;st=fresh();st.li=li;st.s="home";render()}
+});
+if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{if(st.s==="home"&&!st.busy)render()};
+render();
+</script>
+</body>
+</html>
